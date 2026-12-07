@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block title %}Привычки — Habitracker{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+    <h1 class="h3 mb-0">Привычки</h1>
+    <a href="{% url 'tracker:habit_create' %}" class="btn btn-primary">
+        <i class="bi bi-plus-lg"></i> Новая привычка
+    </a>
+</div>
+
+<form method="get" class="card card-body border-0 shadow-sm mb-4">
+    <div class="row g-2 align-items-end">
+        <div class="col-md-4">
+            <label class="form-label small">Поиск</label>
+            <input type="text" name="q" value="{{ query }}" class="form-control" placeholder="Название или описание">
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small">Категория</label>
+            <select name="category" class="form-select">
+                <option value="">Все категории</option>
+                {% for category in categories %}
+                    <option value="{{ category.pk }}" {% if selected_category == category.pk|stringformat:'s' %}selected{% endif %}>
+                        {{ category.name }}
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small">Статус</label>
+            <select name="status" class="form-select">
+                <option value="active" {% if status == 'active' %}selected{% endif %}>Активные</option>
+                <option value="archived" {% if status == 'archived' %}selected{% endif %}>В архиве</option>
+                <option value="all" {% if status == 'all' %}selected{% endif %}>Все</option>
+            </select>
+        </div>
+        <div class="col-md-2 d-grid">
+            <button class="btn btn-outline-primary"><i class="bi bi-funnel"></i> Фильтровать</button>
+        </div>
+    </div>
+</form>
+
+<div class="row g-3">
+    {% for habit in habits %}
+        <div class="col-md-6 col-xl-4">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <span class="rounded-circle" style="width:12px;height:12px;background:{{ habit.color }};"></span>
+                        {% if habit.is_archived %}<span class="badge text-bg-secondary">Архив</span>{% endif %}
+                    </div>
+                    <h5 class="card-title mt-2 mb-1">
+                        <a href="{{ habit.get_absolute_url }}" class="text-decoration-none text-body">{{ habit.name }}</a>
+                    </h5>
+                    {% if habit.category %}
+                        <span class="badge rounded-pill" style="background:{{ habit.category.color }};">{{ habit.category.name }}</span>
+                    {% endif %}
+                    <p class="card-text small text-body-secondary mt-2 mb-3">{{ habit.description|default:"Без описания"|truncatechars:90 }}</p>
+                    <div class="d-flex gap-3 small mb-0">
+                        <span><i class="bi bi-fire text-danger"></i> {{ habit.streak }} дн.</span>
+                        <span><i class="bi bi-graph-up text-primary"></i> {{ habit.rate }}% / 30 дн.</span>
+                    </div>
+                </div>
+                <div class="card-footer bg-transparent d-flex gap-2">
+                    <a href="{{ habit.get_absolute_url }}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-eye"></i></a>
+                    <a href="{% url 'tracker:habit_edit' habit.pk %}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-pencil"></i></a>
+                    <a href="{% url 'tracker:habit_delete' habit.pk %}" class="btn btn-sm btn-outline-danger ms-auto"><i class="bi bi-trash"></i></a>
+                </div>
+            </div>
+        </div>
+    {% empty %}
+        <div class="col-12">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body text-center py-5 text-body-secondary">
+                    <i class="bi bi-inbox fs-1 d-block mb-2"></i>
+                    Привычки не найдены. Измените фильтры или создайте новую привычку.
+                </div>
+            </div>
+        </div>
+    {% endfor %}
+</div>
+{% endblock %}

@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% block title %}Журнал — Habitracker{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+    <div>
+        <h1 class="h3 mb-0">Журнал отметок</h1>
+        <p class="text-body-secondary mb-0 small">Найдено записей: {{ count_total }}, выполнено: {{ done_total }}</p>
+    </div>
+    <a href="{% url 'tracker:export_csv' %}?{{ request.GET.urlencode }}" class="btn btn-outline-success">
+        <i class="bi bi-download"></i> Экспорт CSV
+    </a>
+</div>
+
+<form method="get" class="card card-body border-0 shadow-sm mb-4">
+    <div class="row g-2 align-items-end">
+        <div class="col-md-2">
+            <label class="form-label small">Дата с</label>
+            <input type="date" name="date_from" value="{{ filters.date_from|date:'Y-m-d' }}" class="form-control">
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small">Дата по</label>
+            <input type="date" name="date_to" value="{{ filters.date_to|date:'Y-m-d' }}" class="form-control">
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small">Категория</label>
+            <select name="category" class="form-select">
+                <option value="">Все категории</option>
+                {% for category in categories %}
+                    <option value="{{ category.pk }}" {% if filters.category == category.pk|stringformat:'s' %}selected{% endif %}>{{ category.name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small">Привычка</label>
+            <select name="habit" class="form-select">
+                <option value="">Все привычки</option>
+                {% for habit in habits %}
+                    <option value="{{ habit.pk }}" {% if filters.habit == habit.pk|stringformat:'s' %}selected{% endif %}>{{ habit.name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small">Статус</label>
+            <select name="status" class="form-select">
+                <option value="">Любой</option>
+                <option value="done" {% if filters.status == 'done' %}selected{% endif %}>Выполнено</option>
+                <option value="missed" {% if filters.status == 'missed' %}selected{% endif %}>Не выполнено</option>
+            </select>
+        </div>
+        <div class="col-12 d-flex gap-2">
+            <button class="btn btn-primary"><i class="bi bi-funnel"></i> Применить фильтры</button>
+            <a href="{% url 'tracker:log_list' %}" class="btn btn-outline-secondary">Сбросить</a>
+        </div>
+    </div>
+</form>
+
+<div class="card border-0 shadow-sm">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Дата</th>
+                    <th>Привычка</th>
+                    <th>Категория</th>
+                    <th>Значение</th>
+                    <th>Статус</th>
+                    <th>Заметка</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for entry in entries %}
+                    <tr>
+                        <td class="text-nowrap">{{ entry.date|date:"d.m.Y" }}</td>
+                        <td><a href="{{ entry.habit.get_absolute_url }}" class="text-decoration-none">{{ entry.habit.name }}</a></td>
+                        <td>
+                            {% if entry.habit.category %}
+                                <span class="badge rounded-pill" style="background:{{ entry.habit.category.color }};">{{ entry.habit.category.name }}</span>
+                            {% else %}
+                                <span class="text-body-secondary small">—</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ entry.value }} {{ entry.habit.unit }}</td>
+                        <td>
+                            {% if entry.is_done %}
+                                <span class="badge text-bg-success">Выполнено</span>
+                            {% else %}
+                                <span class="badge text-bg-secondary">Не выполнено</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-body-secondary small">{{ entry.note|default:"—" }}</td>
+                        <td class="text-end">
+                            <form method="post" action="{% url 'tracker:entry_delete' entry.pk %}">
+                                {% csrf_token %}
+                                <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                                <button class="btn btn-sm btn-outline-danger"><i class="bi bi-x-lg"></i></button>
+                            </form>
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="7" class="text-center text-body-secondary py-5">
+                        <i class="bi bi-inbox fs-1 d-block mb-2"></i>
+                        Записей по заданным фильтрам не найдено.
+                    </td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

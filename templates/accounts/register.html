@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Регистрация — Habitracker{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-7 col-lg-6">
+        <div class="card shadow-sm border-0">
+            <div class="card-body p-4">
+                <h3 class="card-title mb-4 text-center">Создание аккаунта</h3>
+                <form method="post" novalidate>
+                    {% csrf_token %}
+                    {% include "partials/_form_fields.html" %}
+                    <button type="submit" class="btn btn-primary w-100">Зарегистрироваться</button>
+                </form>
+                <p class="text-center text-body-secondary small mt-3 mb-0">
+                    Уже есть аккаунт?
+                    <a href="{% url 'accounts:login' %}">Войти</a>
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

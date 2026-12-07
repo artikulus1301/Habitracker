@@ -1,0 +1,142 @@
+{% extends "base.html" %}
+{% block title %}Статистика — Habitracker{% endblock %}
+
+{% block content %}
+<h1 class="h3 mb-4">Статистика</h1>
+
+<form method="get" class="card card-body border-0 shadow-sm mb-4">
+    <div class="row g-2 align-items-end">
+        <div class="col-md-3">
+            <label class="form-label small">Дата с</label>
+            <input type="date" name="date_from" value="{{ filters.date_from|date:'Y-m-d' }}" class="form-control">
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small">Дата по</label>
+            <input type="date" name="date_to" value="{{ filters.date_to|date:'Y-m-d' }}" class="form-control">
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small">Категория</label>
+            <select name="category" class="form-select">
+                <option value="">Все категории</option>
+                {% for category in categories %}
+                    <option value="{{ category.pk }}" {% if filters.category == category.pk|stringformat:'s' %}selected{% endif %}>{{ category.name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small">Привычка</label>
+            <select name="habit" class="form-select">
+                <option value="">Все привычки</option>
+                {% for habit in habits %}
+                    <option value="{{ habit.pk }}" {% if filters.habit == habit.pk|stringformat:'s' %}selected{% endif %}>{{ habit.name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-12 d-flex gap-2">
+            <button class="btn btn-primary"><i class="bi bi-funnel"></i> Применить</button>
+            <a href="{% url 'tracker:stats' %}" class="btn btn-outline-secondary">Сбросить</a>
+        </div>
+    </div>
+</form>
+
+<div class="row g-3 mb-4">
+    <div class="col-6 col-lg-3">
+        <div class="card border-0 shadow-sm text-center h-100"><div class="card-body">
+            <div class="fs-3 fw-bold text-success">{{ total_done }}</div>
+            <div class="small text-body-secondary">Выполнено за период</div>
+        </div></div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="card border-0 shadow-sm text-center h-100"><div class="card-body">
+            <div class="fs-3 fw-bold text-primary">{{ avg_per_day }}</div>
+            <div class="small text-body-secondary">В среднем в день</div>
+        </div></div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="card border-0 shadow-sm text-center h-100"><div class="card-body">
+            <div class="fs-3 fw-bold">{{ total_days }}</div>
+            <div class="small text-body-secondary">Дней в периоде</div>
+        </div></div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="card border-0 shadow-sm text-center h-100"><div class="card-body">
+            <div class="fs-3 fw-bold">{{ active_habits }}</div>
+            <div class="small text-body-secondary">Активных привычек</div>
+        </div></div>
+    </div>
+</div>
+
+{% if has_data %}
+<div class="row g-4">
+    <div class="col-lg-8">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-transparent fw-semibold">Выполнение по дням</div>
+            <div class="card-body"><canvas id="lineChart" height="110"></canvas></div>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-transparent fw-semibold">По категориям</div>
+            <div class="card-body"><canvas id="pieChart" height="180"></canvas></div>
+        </div>
+    </div>
+</div>
+{% else %}
+<div class="card border-0 shadow-sm">
+    <div class="card-body text-center text-body-secondary py-5">
+        <i class="bi bi-bar-chart fs-1 d-block mb-2"></i>
+        За выбранный период данных нет. Отметьте привычки или измените фильтры.
+    </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+{{ line_labels|json_script:"line-labels" }}
+{{ line_values|json_script:"line-values" }}
+{{ category_labels|json_script:"cat-labels" }}
+{{ category_values|json_script:"cat-values" }}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script>
+    const lineLabels = JSON.parse(document.getElementById('line-labels').textContent);
+    const lineValues = JSON.parse(document.getElementById('line-values').textContent);
+    const catLabels = JSON.parse(document.getElementById('cat-labels').textContent);
+    const catValues = JSON.parse(document.getElementById('cat-values').textContent);
+
+    if (document.getElementById('lineChart')) {
+        new Chart(document.getElementById('lineChart'), {
+            type: 'line',
+            data: {
+                labels: lineLabels,
+                datasets: [{
+                    label: 'Выполнено привычек',
+                    data: lineValues,
+                    borderColor: '#4f46e5',
+                    backgroundColor: 'rgba(79,70,229,0.15)',
+                    fill: true,
+                    tension: 0.3,
+                    pointRadius: 2,
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: { legend: { display: false } },
+                scales: { y: { beginAtZero: true, ticks: { precision: 0 } } }
+            }
+        });
+    }
+    if (document.getElementById('pieChart') && catValues.some(v => v > 0)) {
+        new Chart(document.getElementById('pieChart'), {
+            type: 'doughnut',
+            data: {
+                labels: catLabels,
+                datasets: [{
+                    data: catValues,
+                    backgroundColor: ['#4f46e5','#0ea5e9','#22c55e','#f59e0b','#ef4444','#8b5cf6','#14b8a6','#ec4899'],
+                }]
+            },
+            options: { responsive: true }
+        });
+    }
+</script>
+{% endblock %}

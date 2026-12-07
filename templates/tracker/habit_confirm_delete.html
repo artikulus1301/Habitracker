@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Удаление привычки — Habitracker{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-6">
+        <div class="card border-0 shadow-sm">
+            <div class="card-body p-4">
+                <h1 class="h4 text-danger mb-3"><i class="bi bi-exclamation-triangle"></i> Удаление привычки</h1>
+                <p>Вы уверены, что хотите удалить привычку <strong>«{{ habit.name }}»</strong>?
+                   Все её отметки ({{ habit.entries.count }}) также будут удалены безвозвратно.</p>
+                <form method="post">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-danger"><i class="bi bi-trash"></i> Удалить</button>
+                    <a href="{{ habit.get_absolute_url }}" class="btn btn-outline-secondary">Отмена</a>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
